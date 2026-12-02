@@ -15,7 +15,7 @@
 
 This repository is the canonical home of the inter-blockchain communication protocol (IBC): the specifications that define it, and the implementations that run it.
 
-It consolidates design rationale, protocol semantics, and encoding descriptions for IBC, including both the core transport, authentication, & ordering layer (IBC/TAO) and the application layers describing packet encoding & processing semantics (IBC/APP), alongside the software that deploys IBC onto a chain and relays packets across it.
+It consolidates design rationale, protocol semantics, and encoding descriptions for IBC, including both the core transport, authentication, and ordering layer (IBC/TAO) and the application layers describing packet encoding & processing semantics (IBC/APP), alongside the software that deploys IBC onto a chain and relays packets across it.
 
 Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
 
