@@ -64,34 +64,19 @@ The client freezes itself when it sees two validly sealed consensus states that 
 - **Sub-second block time.** Two consensus states whose timestamps differ by fewer seconds than their heights. Header timestamps are whole seconds, so the client does not support sub-second block periods.
 - **Invalid validator set change.** Two consensus states whose validator sets differ by more validators than their heights do, counting validators in one set but not the other. Header voting adds or removes at most one validator a block, so a larger change cannot come from one chain. A validator-list override in Besu's genesis `transitions`, which can replace several validators in one block, is outside what the client supports and makes it freezable.
 
-An update that would install such a state freezes the client instead and reports misbehaviour. The relayer simulates every transaction before submitting it and does not submit one in which an update reports misbehaviour, so each attempt fails with an error saying so instead of freezing the client. The check runs at simulation, so it cannot catch a conflicting state stored between simulation and inclusion. Anyone may also submit evidence through the router's `submitMisbehaviour`: either two stored heights that conflict in one of those ways, or two headers that each pass the same seal checks as an update. A header that conflicts with its own trusted state, or with the state already stored at its height, is enough on its own. The trusted state of an evidence header may be up to two trusting periods old, not one. A header that an update accepts just before its trusted state expires verifies proofs for one more trusting period, and the longer window keeps the canonical header at that height usable as evidence against it for as long, less at most `maxClockDrift`. Evidence that proves nothing reverts, and evidence is accepted while the client is paused.
+An update that would install such a state freezes the client instead and reports misbehaviour. The relayer simulates every transaction before submitting it and does not submit one in which an update reports misbehaviour, so each attempt fails with an error saying so instead of freezing the client. The check runs at simulation, so it cannot catch a conflicting state stored between simulation and inclusion. Anyone may also submit evidence through the router's `submitMisbehaviour`: either two stored heights that conflict in one of those ways, or two headers that each pass the same seal checks as an update. A header that conflicts with its own trusted state, or with the state already stored at its height, is enough on its own. The trusted state of an evidence header may be up to two trusting periods old, so a header accepted just before its trusted state expired can still be frozen. Evidence that proves nothing reverts, and evidence is accepted while the client is paused.
 
 A frozen client rejects every update, proof and further evidence with `FrozenClientState`, and cannot be unfrozen, so every relay attempt fails with that error. Deploy a new client to restore the connection. The relayer does not watch for or submit misbehaviour evidence itself.
 
-Every stored consensus state emits `ConsensusStateStored` with its height and hash, so a monitor can compare the client's states with the canonical chain without decoding update calldata.
-
 ## Trust assumptions
 
-The client is safe as long as at most a third of **every validator set it has stored** is faulty, for that set's whole trusting period. This is stronger than assuming that the chain's current validator set is honest. For the client to stay unfrozen, the same must hold for two trusting periods, because misbehaviour evidence accepts trusted states up to that age.
+The client is safe only while at most a third of **every validator set it has stored** is faulty, for that set's whole trusting period, not just the chain's current set. A stored state can anchor updates for up to 30 days after the set changes, so more than a third of an earlier set, such as 2 of 4 validators, can still seal a header with a state root of their choice. Anyone can freeze the client over such a header by submitting the canonical header at that height as evidence, as long as it can still be verified against a stored state.
 
-A stored consensus state remains a valid trusted state until its timestamp plus `trustingPeriod`, up to 30 days, even after the chain's validator set has changed. The trusted overlap is counted against the validator set of that stored state, and the quorum against the validator list of the submitted header. The keys of an earlier validator set can therefore still update the client:
+To limit the exposure:
 
-- With a stored set of 4 validators, the overlap rule requires 2 signers. If the chain's set grows to 7, the chain tolerates 2 faulty validators. 2 of the original 4 are within that bound, yet they can seal a header that lists only themselves as validators, with a state root of their choice.
-- Submitted against the 4-validator state, at a height that has no stored state and is at least 2 above it, the client stores that header. Proofs for commitments the chain never wrote then pass against its state root.
-- Validators that have been voted out are in the same position for as long as a state that lists them is within its trusting period.
-
-Anyone can freeze the client over such a state by submitting the canonical header at the forged height as evidence of a double sign. Because the evidence window is two trusting periods, that holds even if the forged header was anchored on a state that was about to expire. It still cannot always be done permissionlessly:
-
-- The evidence header is verified against a stored state below it that is at most two trusting periods old. If its signers no longer have the required overlap with the validator set of any such state, it cannot be verified and does not freeze the client.
-- Evidence of two conflicting stored states compares only their timestamps and validator sets, so it does not catch a forged state root.
-- A forged state that is not frozen verifies proofs until its own trusting period ends. Only pausing or migrating the client stops it.
-
-Operating rules that follow:
-
-- Keep `trustingPeriod` as short as relaying allows. It bounds how long the keys of an earlier validator set can update the client and, at twice its length, how long they can freeze it.
-- After a large change of the validator set, replace the client with one created from a recent state using the router's `migrateClient`, instead of waiting for the earlier states to expire.
-- Compare each stored consensus state with the canonical chain, and pause the client with `PAUSER_ROLE` on a mismatch until it is migrated.
-- Rate limit the applications that rely on the client. For an [IFT](/ibc/06-ibc-solidity-contracts/04-ift-contracts#rate-limits) token, the rate limit bounds what a forged state can mint.
+- Keep `trustingPeriod` as short as relaying allows.
+- After a large validator set change, replace the client with `migrateClient` instead of waiting for old states to expire.
+- Compare `ConsensusStateStored` events with the canonical chain, and pause the client on a mismatch.
 
 ## Membership and non-membership
 

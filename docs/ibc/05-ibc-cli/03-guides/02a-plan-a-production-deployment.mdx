@@ -23,9 +23,7 @@ The attestor set and `minRequiredSigs` are fixed in the on-chain client. Verify 
 For a QBFT or IBFT 2.0 counterparty, see [Besu light clients](/ibc/04-light-clients/03-besu-light-client) for the parameter mechanics and update rules. In production:
 
 - Keep the default `trustLevel` of `2/3` unless the deployment's threat model explicitly selects a lower value.
-- Choose `trustingPeriod` from the counterparty's validator governance and key-retirement policy, no longer than historical validators remain trustworthy, and as short as relaying allows. The client is safe only while at most a third of every validator set it has stored stays faulty for that period, and to stay unfreezable for twice that; see [Trust assumptions](/ibc/04-light-clients/03-besu-light-client#trust-assumptions).
-- After a large change of the counterparty's validator set, migrate to a new client created from a recent state rather than waiting for the earlier states to expire.
-- Monitor `ConsensusStateStored` against the canonical chain, and pause the client with `PAUSER_ROLE` on a mismatch.
+- Choose `trustingPeriod` from the counterparty's validator governance and key-retirement policy, no longer than historical validators remain trustworthy, and as short as relaying allows. Follow the operating rules in [Trust assumptions](/ibc/04-light-clients/03-besu-light-client#trust-assumptions).
 - Make sure the host chain's block timestamps keep within 12 seconds of real time. The client rejects headers further ahead than that.
 - Set [`autoUpdate.interval`](/ibc/05-ibc-cli/04-reference/01-configuration#connections) on each Besu client's end to a value well inside `trustingPeriod`, so the client does not expire while no packets flow. Without it, the client advances only when the relayer delivers packets through it.
 
@@ -39,11 +37,7 @@ At minimum, transfer `ADMIN_ROLE` and each IFT's authority from the deployer to 
 
 Configure and verify a rate limit independently on every IFT deployment. Choose its capacity and window from the maximum loss or issuance acceptable before governance can intervene, not merely from expected throughput. Account for token decimals and traffic across every registered bridge. Paired IFT tokens must use the same decimals on every chain, because amounts cross unscaled.
 
-Then plan for the rate limit's operational edges, described under [IFT rate limits](/ibc/06-ibc-solidity-contracts/04-ift-contracts#rate-limits):
-
-- Monitor `getIFTRateLimitAvailable()` in both directions. Any holder can keep both exhausted by cycling transfers that are refunded.
-- Before lowering the capacity, check for pending transfers above the new value. A refund larger than the capacity is never paid until the capacity is raised.
-- When upgrading a live IFT to a rate limited version, set the limit in the same transaction as the upgrade. Through `AccessManager.execute`, batch the upgrade and `setIFTRateLimit` as two `execute` calls in `AccessManager.multicall`.
+Then read the three operator consequences under [IFT rate limits](/ibc/06-ibc-solidity-contracts/04-ift-contracts#rate-limits): limit exhaustion, refunds above capacity, and setting the limit during an upgrade.
 
 See [IFT rate limits](/ibc/06-ibc-solidity-contracts/04-ift-contracts#rate-limits) for contract behavior and [`ibc deploy ift`](/ibc/05-ibc-cli/04-reference/02-cli-commands#ibc-deploy-ift) for configuration flags.
 
