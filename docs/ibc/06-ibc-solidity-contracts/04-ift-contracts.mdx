@@ -156,7 +156,7 @@ The send is one atomic EVM transaction. If bridge lookup, payload construction, 
 
 The timeout should be longer than the finality time of the light client that tracks this chain on the counterparty, because the packet can be delivered only once that client has finalized the block that contains it. If that takes longer than 15 minutes, use the four-argument overload with a longer timeout, or the transfer can expire before delivery and be refunded.
 
-Amounts cross the bridge in base units, one to one: the counterparty mints the same integer that was burned, with no scaling. Paired tokens must therefore use the same number of decimals on every chain, or one whole token arrives as a different number of whole tokens. The shipped variants keep the ERC20 default of 18 decimals, and a contract that inherits `IFTBaseUpgradeable` directly can override `decimals()`. Solana amounts are 64-bit, so `SolanaIFTSendCallConstructor` reverts for amounts above `type(uint64).max` base units, about 18.44 tokens at 18 decimals: pair a Solana mint only with an EVM IFT that uses the mint's decimals.
+Amounts cross the bridge in base units, one to one: the counterparty mints the same integer that was burned, with no scaling. Paired tokens must therefore use the same number of decimals on every chain, or one whole token arrives as a different number of whole tokens. The shipped variants keep the ERC20 default of 18 decimals, and a contract that inherits `IFTBaseUpgradeable` directly can override `decimals()`.
 
 Any holder may call either overload, since neither carries an authority check. The call consumes outbound rate limit and burns before it dispatches, stores the pending transfer under the sequence `sendCall` returns, and ends by emitting `IFTTransferInitiated`.
 
