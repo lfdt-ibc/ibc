@@ -102,10 +102,6 @@ Each contract registers its own counterparties, one at a time, and a pair can tr
 | `registerIFTBridge(string clientId, string counterpartyIFTAddress, address iftSendCallConstructor)` | Authority-only. Records the counterparty for a client ID that has no bridge yet |
 | `removeIFTBridge(string clientId)` | Authority-only. Deletes the record for a client ID, or reverts `IFTBridgeNotFound` if none exists |
 
-<Note>
-The registration checks that the client exists and has no bridge yet, and the zero-amount check on `iftMint`, come from the OpenZeppelin audit fixes merged in ibc-contracts after `solidity-v4.0.0-rc.3`. An IFT deployed from an earlier version, including the one the IBC CLI currently pins, does not check that the client exists and overwrites a bridge registered again for the same client ID.
-</Note>
-
 Registration validates its arguments before it stores anything. The client ID and the counterparty address must be non-empty, and the send-call constructor must be a live contract that advertises `IIFTSendCallConstructor` through ERC-165. The client must already exist on the router, so that the ID cannot be claimed by another light client later; registration reverts with the router's `IBCClientNotFound` otherwise. The contract does not check which light client the ID resolves to, so the authority must confirm that before registering.
 
 ```solidity

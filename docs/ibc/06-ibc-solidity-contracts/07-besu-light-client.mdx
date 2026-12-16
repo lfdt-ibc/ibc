@@ -9,10 +9,6 @@ One instance is deployed per client and registered on the ICS26Router under a cl
 
 Source: [BesuLightClient.sol](https://github.com/lfdt-ibc/ibc-contracts/blob/main/ibc-solidity/contracts/light-clients/besu/BesuLightClient.sol)
 
-<Note>
-This page describes the client with the OpenZeppelin audit fixes merged in ibc-contracts after `solidity-v4.0.0-rc.3`: the two-trusting-period evidence window, the `ConsensusStateStored` event, and the removal of `InvalidCommitSeal`. A client deployed from an earlier version, including the one the IBC CLI currently pins, accepts evidence only against trusted states within one trusting period and emits no event on update.
-</Note>
-
 Interacts with: [ICS26Router](/ibc/06-ibc-solidity-contracts/02-ics26-router) on this chain, and the counterparty chain's ICS26Router, whose storage it proves. The [Besu light client page](/ibc/04-light-clients/03-besu-light-client) covers the trust model, deployment, and relaying.
 
 ## Update and proof formats
