@@ -9,7 +9,7 @@ IFT deployments have to be linked before tokens can move between them. Each side
 
 ## The transfer flow
 
-A transfer starts with a holder, who calls `iftTransfer` with the client for the counterparty chain, a receiver on that chain, an amount, and optionally a timeout. The timeout is an absolute Unix timestamp in seconds, not a duration. Without one, the transfer times out 15 minutes after it is sent. The timeout should be longer than the counterparty light client takes to finalize the block that carries the packet, or the transfer can expire before it can be delivered and comes back as a refund.
+A transfer starts with a holder, who calls `iftTransfer` with the client for the counterparty chain, a receiver on that chain, an amount, and optionally a timeout. The timeout is an absolute Unix timestamp in seconds, not a duration. It defaults to 15 minutes from now and should exceed the counterparty light client's finality time.
 
 The source IFT contract then:
 
@@ -98,9 +98,7 @@ struct IFTBridge {
 
 Both counterparty IFT contracts must register. The source contract reads its bridge to find the counterparty, so a send with no bridge fails on the source chain. The destination contract mints only for a counterparty it has registered itself. A mint with no bridge fails on the destination chain, and the transfer comes back to its sender as a refund.
 
-Bridges are keyed by client. An IFT contract can therefore reach one counterparty contract on each client it has. The client must already exist on the router, and a client that already has a bridge cannot be registered again: changing a bridge means removing it first.
-
-The amount crosses unscaled, in base units, so the two tokens of a pair must use the same number of decimals.
+Bridges are keyed by client. An IFT contract can therefore reach one counterparty contract on each client it has. Changing a bridge means removing it first. Paired tokens must use the same number of decimals.
 
 Removing a bridge stops new sends on that client. Incoming mints on that client fail from then on. Transfers this contract already sent still complete or refund, because neither path reads the bridge.
 

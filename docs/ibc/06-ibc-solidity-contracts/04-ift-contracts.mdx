@@ -102,7 +102,7 @@ Each contract registers its own counterparties, one at a time, and a pair can tr
 | `registerIFTBridge(string clientId, string counterpartyIFTAddress, address iftSendCallConstructor)` | Authority-only. Records the counterparty for a client ID that has no bridge yet |
 | `removeIFTBridge(string clientId)` | Authority-only. Deletes the record for a client ID, or reverts `IFTBridgeNotFound` if none exists |
 
-Registration validates its arguments before it stores anything. The client ID and the counterparty address must be non-empty, and the send-call constructor must be a live contract that advertises `IIFTSendCallConstructor` through ERC-165. The client must already exist on the router, so that the ID cannot be claimed by another light client later; registration reverts with the router's `IBCClientNotFound` otherwise. The contract does not check which light client the ID resolves to, so the authority must confirm that before registering.
+Registration validates its arguments before it stores anything. The client ID and the counterparty address must be non-empty, and the send-call constructor must be a live contract that advertises `IIFTSendCallConstructor` through ERC-165. The client must already exist on the router, and the authority must confirm it is the intended light client.
 
 ```solidity
 struct IFTBridge {
@@ -118,7 +118,7 @@ The three fields are the local IBC client ID, the counterparty implementation's 
 For an EVM counterparty, register the address as `0x`-prefixed EIP-55 checksummed hex. Registration accepts any non-empty string and does not validate its casing. On inbound mint, IFT compares the stored string byte for byte with the checksummed sender produced by GMP, so differently cased text fails `IFTUnauthorizedMint`. Packet receiver parsing is separate and accepts any parseable EVM address string.
 </Warning>
 
-A client ID that already has a bridge cannot be registered again: the call reverts with `IFTBridgeAlreadyRegistered`. To change a bridge, remove it first, then register the new one. Removing a bridge blocks new sends and inbound EVM mints for that client. Outbound transfers already recorded as pending can still settle or refund because callbacks use the pending-transfer mapping rather than the bridge record.
+Registering a client ID that already has a bridge reverts with `IFTBridgeAlreadyRegistered`, so remove the bridge first. Removing a bridge blocks new sends and inbound EVM mints for that client. Outbound transfers already recorded as pending can still settle or refund because callbacks use the pending-transfer mapping rather than the bridge record.
 
 ## Rate limits
 
@@ -129,13 +129,13 @@ The limit is a refilling bucket. A bucket holds at most `capacity` tokens and re
 Both directions share the capacity and window but track usage separately, across every bridge of the token:
 
 - **Outbound** covers the burn in `iftTransfer`. A send over the limit reverts, so no packet is sent.
-- **Inbound** covers `iftMint` and refunds. A mint over the limit fails the receive and produces an error acknowledgement, which refunds the sender. A refund over the limit reverts and the pending transfer stays recorded, so the relayer can retry once the bucket has refilled, unless the refund is larger than the capacity (see below).
+- **Inbound** covers `iftMint` and refunds. A mint over the limit fails the receive and produces an error acknowledgement, which refunds the sender. A refund over the limit reverts and the pending transfer stays recorded, so the relayer can retry once the bucket has refilled.
 
 Flow in one direction never restores allowance in the other, and the authority's local `mint` is not limited. Changing the limit keeps the refill accrued under the old settings and applies the new rate from then on. [The IFT rate limiting ADR](https://github.com/lfdt-ibc/ibc-contracts/blob/main/docs/adr/solidity/ift-ratelimit.md) explains these choices.
 
 Three consequences matter to operators:
 
-- **Any holder can keep both directions exhausted** by cycling transfers that are refunded, since each one consumes allowance both ways. Monitor `getIFTRateLimitAvailable()`. The authority can stop it by pausing the token, removing the bridge, or rejecting the holder in a `_beforeIFTTransfer` hook.
+- **Any holder can keep both directions exhausted** by cycling transfers that are refunded, since each one consumes allowance both ways. Monitor `getIFTRateLimitAvailable()`.
 - **A refund larger than the capacity is never paid** until the authority raises the capacity. Check for pending transfers above a new capacity before lowering it.
 - **An IFT upgraded to a rate limited version rejects every transfer until its limit is set.** Pass `setIFTRateLimit` as the data of `upgradeToAndCall`, or, through `AccessManager.execute`, batch both as two `execute` calls in `AccessManager.multicall`.
 
@@ -150,9 +150,9 @@ The send is one atomic EVM transaction. If bridge lookup, payload construction, 
 | `iftTransfer(string clientId, string receiver, uint256 amount, uint64 timeoutTimestamp)` | Burns and sends with a caller-supplied timeout, which must be in the future |
 | `iftTransfer(string clientId, string receiver, uint256 amount)` | Burns and sends with the default timeout of now plus 15 minutes |
 
-The timeout should be longer than the finality time of the light client that tracks this chain on the counterparty, because the packet can be delivered only once that client has finalized the block that contains it. If that takes longer than 15 minutes, use the four-argument overload with a longer timeout, or the transfer can expire before delivery and be refunded.
+Set the timeout longer than the counterparty light client takes to finalize this chain's blocks, or the transfer can expire before delivery.
 
-Amounts cross the bridge in base units, one to one: the counterparty mints the same integer that was burned, with no scaling. Paired tokens must therefore use the same number of decimals on every chain, or one whole token arrives as a different number of whole tokens. The shipped variants keep the ERC20 default of 18 decimals, and a contract that inherits `IFTBaseUpgradeable` directly can override `decimals()`.
+Amounts cross unscaled, in base units, so paired tokens must use the same number of decimals on every chain.
 
 Any holder may call either overload, since neither carries an authority check. The call consumes outbound rate limit and burns before it dispatches, stores the pending transfer under the sequence `sendCall` returns, and ends by emitting `IFTTransferInitiated`.
 
@@ -194,7 +194,7 @@ GMP maps the universal error acknowledgement to `success == false` before invoki
 
 The timeout callback refunds with no success check, once a relayer submits the timeout proof and GMP routes the callback to the source contract. Its three effects are the same: mint back to the sender, delete the record, emit `IFTTransferRefunded`.
 
-Either refund consumes inbound rate limit. A refund that does not fit reverts the callback and leaves the pending transfer in place, so a later retry can refund it once the bucket has refilled. A refund larger than the capacity never fits until the authority raises the capacity, see [Rate limits](#rate-limits).
+Either refund consumes inbound rate limit. A refund that does not fit reverts the callback and leaves the pending transfer in place, so a later retry can refund it.
 
 ## Send-call constructors
 
@@ -249,7 +249,7 @@ The reverts fall into argument validation, a missing bridge or pending record, a
 | `IFTZeroAmount` | A send or an `iftMint` passes a zero amount |
 | `IFTTimeoutInPast(timeout, currentTime)` | A send passes a timeout that is not in the future |
 | `IFTBridgeAlreadyRegistered(clientId)` | A registration names a client ID that already has a bridge |
-| `IBCClientNotFound(clientId)` | A registration names a client ID that does not exist on the router; raised by the router |
+| `IBCClientNotFound(clientId)` | A registration names a client ID that does not exist on the router |
 | `IFTBridgeNotFound(clientId)` | No bridge is registered for the client ID involved |
 | `IFTUnauthorizedMint(expected, actual)` | The calling account's sender string does not match the registered counterparty address |
 | `IFTUnexpectedSalt(salt)` | The calling account's identifier carries a non-empty salt |
