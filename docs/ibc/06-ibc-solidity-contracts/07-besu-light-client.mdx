@@ -9,6 +9,10 @@ One instance is deployed per client and registered on the ICS26Router under a cl
 
 Source: [BesuLightClient.sol](https://github.com/lfdt-ibc/ibc-contracts/blob/main/ibc-solidity/contracts/light-clients/besu/BesuLightClient.sol)
 
+<Note>
+This page describes the client with the OpenZeppelin audit fixes merged in ibc-contracts after `solidity-v4.0.0-rc.3`: the two-trusting-period evidence window, the `ConsensusStateStored` event, and the removal of `InvalidCommitSeal`. A client deployed from an earlier version, including the one the IBC CLI currently pins, accepts evidence only against trusted states within one trusting period and emits no event on update.
+</Note>
+
 Interacts with: [ICS26Router](/ibc/06-ibc-solidity-contracts/02-ics26-router) on this chain, and the counterparty chain's ICS26Router, whose storage it proves. The [Besu light client page](/ibc/04-light-clients/03-besu-light-client) covers the trust model, deployment, and relaying.
 
 ## Update and proof formats
@@ -109,7 +113,7 @@ The client checks the counterparty router's account proof against the consensus 
 
 The proven storage root is cached for the rest of the transaction, keyed by router and height. A later call at that height may then send an empty account proof. Neither function is a view function, because both write that cache.
 
-In a relayer's `IBCMulticall` batch, every later call that leaves the account proof empty depends on the call that carries it. If that call reverts, for any reason, the root is not cached and the later calls revert with `StorageRootNotInCache`. The reason can be unrelated to the proof: a refund callback that reverts while the IFT is paused, or a receive after the packet's timeout, which the router rejects before verifying the proof. The proof-api `besu-to-eth` module therefore marks that call as not allowed to fail, so the whole batch reverts, and the relayer must rebuild the batch without that packet. A relayer that allows the call to fail, as the IBC CLI relayer does for every packet call, gets no revert: the call and every later call that relies on the cached root are recorded as failed, and those packets stay pending until a later batch. See [IBCMulticall](/ibc/06-ibc-solidity-contracts/02-ics26-router#relayer-entry-points).
+In a relayer's `IBCMulticall` batch, every later call that leaves the account proof empty depends on the call that carries it. If that call reverts, for any reason, the root is not cached and the later calls revert with `StorageRootNotInCache`. The reason can be unrelated to the proof: a refund callback that reverts while the IFT is paused, or a receive after the packet's timeout, which the router rejects before verifying the proof. The proof-api `besu-to-eth` module therefore marks that call as not allowed to fail, so the whole batch reverts, and the relayer must rebuild the batch without that packet. A relayer that allows the call to fail, as the IBC CLI relayer does for every packet call, gets no revert: the call and every later call that relies on the cached root are recorded as failed. The IBC CLI relayer's simulation then finds no packet call that can succeed and does not submit the batch, so the other packets in it wait as well. See [IBCMulticall](/ibc/06-ibc-solidity-contracts/02-ics26-router#relayer-entry-points).
 
 ### Misbehaviour evidence
 
