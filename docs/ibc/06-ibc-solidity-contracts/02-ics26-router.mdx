@@ -19,7 +19,7 @@ Interacts with: [AttestationLightClient](/ibc/06-ibc-solidity-contracts/05-attes
 | Contract | Kind | What it does | Source |
 |---|---|---|---|
 | ICS26Router | Deployed contract | The packet router itself | [ICS26Router.sol](https://github.com/lfdt-ibc/ibc-contracts/blob/main/ibc-solidity/contracts/ICS26Router.sol) |
-| IBCMulticall | Deployed contract | Batches a relayer's calls to the router, so a failed packet delivery does not revert the rest of the batch | [IBCMulticall.sol](https://github.com/lfdt-ibc/ibc-contracts/blob/main/ibc-solidity/contracts/utils/IBCMulticall.sol) |
+| IBCMulticall | Deployed contract | Batches a relayer's calls to the router, so a packet delivery that fails with a revert reason does not revert the rest of the batch | [IBCMulticall.sol](https://github.com/lfdt-ibc/ibc-contracts/blob/main/ibc-solidity/contracts/utils/IBCMulticall.sol) |
 | ICS02ClientUpgradeable | Abstract base, compiled into ICS26Router | The light client and counterparty registry | [ICS02ClientUpgradeable.sol](https://github.com/lfdt-ibc/ibc-contracts/blob/main/ibc-solidity/contracts/utils/ICS02ClientUpgradeable.sol) |
 | IBCStoreUpgradeable | Abstract base, compiled into ICS26Router | The provable commitment store | [IBCStoreUpgradeable.sol](https://github.com/lfdt-ibc/ibc-contracts/blob/main/ibc-solidity/contracts/utils/IBCStoreUpgradeable.sol) |
 | ICS24Host | Library | Commitment paths, commitment hashes, and the universal error acknowledgement constant | [ICS24Host.sol](https://github.com/lfdt-ibc/ibc-contracts/blob/main/ibc-solidity/contracts/utils/ICS24Host.sol) |
@@ -103,6 +103,8 @@ These are the packet-lifecycle calls a relayer makes to the router. Each carries
 | `timeoutPacket(MsgTimeoutPacket calldata msg)` | Verifies that no receipt exists on the destination chain, deletes the packet commitment, and calls the sending application |
 
 The router also inherits OpenZeppelin's `multicall`, which batches several calls into one transaction. The IBC CLI relayer batches through a separate `IBCMulticall` contract instead, which calls the router in order: it puts an `updateClient` call ahead of the packet calls it is relaying, so the client holds the proof height before any verification runs.
+
+`IBCMulticall` lets a call fail without reverting the rest of the batch only when it fails with revert data. A call that fails the way the router does when it runs out of gas, with empty revert data or `IBCFailedCallback`, reverts the whole batch with `IBCMulticallCallOutOfGas`. A packet that always fails this way therefore reverts every batch that includes it, at any gas limit. So does a call that later calls depend on, such as the one that carries the account proof for a [Besu light client](/ibc/06-ibc-solidity-contracts/07-besu-light-client#membership-proofs). A relayer should simulate every batch before submitting it and leave out the packets that make it revert. State can change before the batch is included, so a batch that fails onchain must be simulated again and resubmitted without the packet that caused the failure.
 
 Each takes the reconstructed packet, one proof, and the height that proof was taken at. `ackPacket` also carries the acknowledgement bytes.
 

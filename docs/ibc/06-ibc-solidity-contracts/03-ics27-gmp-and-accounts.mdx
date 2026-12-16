@@ -206,7 +206,7 @@ An inbound payload runs through `functionCall`, which calls the target like Open
 
 The four value and batching primitives carry an `onlySelf` check, so `msg.sender` has to be the account. A sender reaches them by addressing a GMP call to its own account, with the primitive as the payload. A batch is an array of `Call { target, data, value }`.
 
-Value has to be in the account already, because a GMP call carries none. Because addresses are pre-computable, a sender can fund its account before its first call ever arrives.
+Value has to be in the account already, because a GMP call carries none. The account accepts plain ether transfers through its `receive` function, such as funding, unwrapped WETH, or refunds from the calls it makes. Because addresses are pre-computable, a sender can fund its account before its first call ever arrives.
 
 ## Acknowledgements and sender callbacks
 
@@ -237,7 +237,7 @@ The destination call runs on whatever gas the relayer's transaction leaves, and 
 
 The account forwards the destination call with a low-level call that sends all remaining gas, as OpenZeppelin's `Address.functionCall` does. Gas budgeting is delegated to the relayer.
 
-The account bubbles up a failed call's revert data and turns an empty revert into a `FailedCall` error, so the router writes the error acknowledgement and the packet is consumed. The exception is an empty revert that leaves the account less than an eighth of the gas it had before the call: the target most likely ran out of gas, up to about eight frames below it, so the account reverts without data too. The router rejects empty revert data outright with `IBCFailedCallback`, as it does when the callback frame itself dies, so the relay fails and the packet stays in flight. A relayer can then retry that packet with more gas. Packets carry no gas limit, so a relayer can still starve a target that turns running out of gas into an error of its own, swallows it, or checks `gasleft()` itself.
+The account bubbles up a failed call's revert data and turns an empty revert into a `FailedCall` error, so the router writes the error acknowledgement and the packet is consumed. The exception is an empty revert that leaves the account less than an eighth of the gas it had before the call: the target most likely ran out of gas, up to about eight frames below it, so the account reverts without data too. For a call to the account itself, as `executeBatch` is called, the threshold is a sixth instead, to cover the account's own proxy and implementation frames, so a call made through `executeBatch` keeps the margin of a direct call. The router rejects empty revert data outright with `IBCFailedCallback`, as it does when the callback frame itself dies, so the relay fails and the packet stays in flight. A relayer can then retry that packet with more gas. Packets carry no gas limit, so a relayer can still starve a target that turns running out of gas into an error of its own, swallows it, or checks `gasleft()` itself.
 
 A GMP call carries call data alone, so any native value a target receives has to be in the account already.
 
