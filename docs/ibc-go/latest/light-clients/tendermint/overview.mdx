@@ -107,6 +107,24 @@ message Header {
 
 For detailed information on the CometBFT light client protocol and its safety properties please refer to the [original Tendermint whitepaper](https://arxiv.org/abs/1807.04938).
 
+## Experimental ML-DSA-65 migration
+
+<Warning>
+  This experiment is for private test networks only. The production warning above still applies.
+  Leave `ml_dsa_65` disabled on existing IBC chains.
+</Warning>
+
+The experimental IBC-Go client for [CometBFT PR 6222](https://github.com/cometbft/cometbft/pull/6222) lets a chain change its consensus signatures while existing IBC connections keep their client IDs. It requires matching experimental versions of CometBFT, IBC-Go and the relayer. The experiment uses paired ML-DSA-65 and Ed25519 keys.
+
+A client on chain B verifies headers from chain A. Before A stops signing Ed25519 certificates, coordinate the following steps for **each** client tracking A.
+
+1. Keep A's Ed25519 certificates available while it starts signing ML-DSA-65 commits. Verify that the ordinary RPC and `pq_commit` return the same block ID during this period.
+2. In an authorized application upgrade on B, call `EnablePairedUpdates` on the store for the existing Tendermint client. Check the client ID and counterparty chain before enabling it.
+3. Configure the relayer with that client ID on B and the first ML-DSA-65 block height on A. The last Ed25519 block commits to the next native validator set. If an old relayer already advanced the client past that block, use a checkpoint signed with both keys. The checkpoint must be at or above the latest client height and verifiable from an unexpired earlier state.
+4. Check `IsPaired` on B, then relay packets in both directions. Check for successful acknowledgements, cleared commitments and the original connection and channel IDs. Only retire Ed25519 certificates after all dependent clients and relayers can continue using native updates.
+
+After the transition, the client rejects Ed25519-only updates, even when a relayer supplies an older trusted height. Recovery requires a native substitute. The recovered checkpoint is the earliest trusted height for subsequent updates and misbehaviour evidence. This flow covers changes within one chain revision. Native-only initialization and revision upgrades require a separate trust anchor.
+
 ## Proofs
 
 As consensus states are added to the client, they can be used for proof verification by relayers wishing to prove packet flow messages against a particular height on the counterparty. This uses the `VerifyMembership` and `VerifyNonMembership` methods on the Tendermint client.
