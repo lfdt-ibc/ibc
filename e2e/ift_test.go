@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/ics26router"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/ics26router"
 	relayerv2 "github.com/lfdt-ibc/ibc/cli/api/v2/relayer"
 	"github.com/lfdt-ibc/ibc/e2e/internal/e2etest"
 	"github.com/lfdt-ibc/ibc/e2e/internal/harness/environment"

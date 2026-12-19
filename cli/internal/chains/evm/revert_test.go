@@ -15,11 +15,11 @@ import (
 	"github.com/ethereum/go-ethereum/common/hexutil"
 	"github.com/stretchr/testify/require"
 
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/attestation"
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/besulightclient"
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/ibcmulticall"
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/ics26router"
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/ift"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/attestation"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/besulightclient"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/ibcmulticall"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/ics26router"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/ift"
 )
 
 // overlappingRevert encodes bytes[] elements that all alias one payload.

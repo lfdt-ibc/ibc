@@ -7,7 +7,7 @@ CI ?= false
 
 # The ibc-contracts version pinned in cli/go.mod, reported by `ibc --version`. A replace entry for
 # the module also starts with its path, so lines with "=>" are skipped.
-CONTRACTS_VERSION := $(shell awk '$$1 == "github.com/cosmos/ibc-contracts/packages/go-abigen" && $$2 != "=>" { print $$2 }' go.mod)
+CONTRACTS_VERSION := $(shell awk '$$1 == "github.com/lfdt-ibc/ibc-contracts/packages/go-abigen" && $$2 != "=>" { print $$2 }' go.mod)
 
 # The ibc-go version pinned in cli/go.mod, reported by `ibc --version`. The module path ends in its
 # major version, such as /v11.

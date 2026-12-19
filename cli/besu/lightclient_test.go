@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/besumsgs"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/besumsgs"
 	"github.com/lfdt-ibc/ibc/cli/besu"
 	"github.com/lfdt-ibc/ibc/cli/besu/besutest"
 )

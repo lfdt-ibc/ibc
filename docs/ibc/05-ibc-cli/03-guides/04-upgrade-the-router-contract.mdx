@@ -52,7 +52,7 @@ For your own upgrade, check out the release you are shipping. Compare its `IBCRo
 1. Read the commit the IBC CLI pins:
 
 ```bash
-CONTRACTS_COMMIT=$(go list -m -f '{{.Version}}' github.com/cosmos/ibc-contracts/packages/go-abigen | cut -d- -f3) && echo "$CONTRACTS_COMMIT"
+CONTRACTS_COMMIT=$(go list -m -f '{{.Version}}' github.com/lfdt-ibc/ibc-contracts/packages/go-abigen | cut -d- -f3) && echo "$CONTRACTS_COMMIT"
 ```
 
 The IBC CLI pins the module at a pseudo-version, which ends in a 12-character commit hash. The command prints that hash.

@@ -19,10 +19,10 @@ import (
 	"github.com/ethereum/go-ethereum/params"
 	"github.com/stretchr/testify/require"
 
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/besulightclient"
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/besumsgs"
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/ibcmulticall"
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/ics26router"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/besulightclient"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/besumsgs"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/ibcmulticall"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/ics26router"
 	"github.com/lfdt-ibc/ibc/cli/besu"
 	"github.com/lfdt-ibc/ibc/cli/besu/besutest"
 	"github.com/lfdt-ibc/ibc/cli/internal/deploy"
@@ -74,6 +74,28 @@ func newSimDriver(t *testing.T) (*Driver, *simulated.Backend, common.Address) {
 
 	d := &Driver{chainID: big.NewInt(simChainID), backend: sim.Client(), key: key}
 	return d, sim, addr
+}
+
+// registerAttestationClient provisions an attestation client and adds it to
+// router as clientID, which an IFT bridge for clientID requires.
+func registerAttestationClient(t *testing.T, d *Driver, router, clientID string) {
+	t.Helper()
+	ctx := context.Background()
+	spec := deploy.ClientSpec{
+		ClientID:             clientID,
+		CounterpartyChainID:  "2",
+		CounterpartyClientID: "cli-1",
+		Params: deploy.AttestationParams{
+			Attestors:        []string{"0x00000000000000000000000000000000000000aa"},
+			Threshold:        1,
+			InitialHeight:    5,
+			InitialTimestamp: 500,
+		},
+	}
+	ref, err := d.ProvisionClient(ctx, router, spec)
+	require.NoError(t, err)
+	_, err = d.RegisterClient(ctx, router, spec, ref)
+	require.NoError(t, err)
 }
 
 func TestProvisionRegisterVerify(t *testing.T) {
@@ -265,6 +287,8 @@ func TestProvisionIFTAndBridge(t *testing.T) {
 	gmp, err := d.ProvisionGMP(ctx, core.Router, core.TargetData["accessManager"])
 	require.NoError(t, err)
 
+	registerAttestationClient(t, d, core.Router, "cli-2")
+
 	token, err := d.ProvisionIFT(ctx, gmp.Address, deploy.IFTSpec{Owner: owner.Hex(), Name: "Foo", Symbol: "FOO"})
 	require.NoError(t, err)
 	require.NotEmpty(t, token.Address)
@@ -311,6 +335,7 @@ func TestVerifyGMPAndIFT(t *testing.T) {
 	gmp, err := d.ProvisionGMP(ctx, core.Router, core.TargetData["accessManager"])
 	require.NoError(t, err)
 	require.NoError(t, d.RegisterApp(ctx, core.Router, gmp.Address, deploy.GMPPortID))
+	registerAttestationClient(t, d, core.Router, "cli-2")
 	token, err := d.ProvisionIFT(ctx, gmp.Address, deploy.IFTSpec{Owner: owner.Hex(), Name: "Foo", Symbol: "FOO"})
 	require.NoError(t, err)
 	ctor, err := d.ProvisionSendCallConstructor(ctx)

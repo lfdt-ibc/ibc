@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/ics26router"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/ics26router"
 )
 
 // PublicRole is OpenZeppelin AccessManager's PUBLIC_ROLE.

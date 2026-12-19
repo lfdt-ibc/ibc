@@ -17,9 +17,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/erc1967proxy"
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/evmiftsendcall"
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/ift"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/erc1967proxy"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/evmiftsendcall"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/ift"
 	"github.com/lfdt-ibc/ibc/e2e/internal/harness/chain/evm"
 	"github.com/lfdt-ibc/ibc/e2e/internal/harness/clientkind"
 	"github.com/lfdt-ibc/ibc/e2e/internal/harness/environment"
@@ -322,7 +322,9 @@ func deployApps(
 }
 
 // registerIFTBridges points each route end's IFT at the counterparty IFT so
-// cross-chain mints authenticate.
+// cross-chain mints authenticate. Routes in both directions over one client
+// pair share their ends, and an IFT rejects a second bridge for a client, so
+// each end is registered once.
 func registerIFTBridges(
 	t testing.TB,
 	env *environment.Environment,
@@ -331,6 +333,11 @@ func registerIFTBridges(
 	routes []Route,
 ) {
 	t.Helper()
+	type bridgeEnd struct {
+		chain  environment.ChainID
+		client string
+	}
+	registered := make(map[bridgeEnd]bool)
 	for _, route := range routes {
 		clients := deployment.routes[route.ID]
 		ends := []struct {
@@ -346,6 +353,11 @@ func registerIFTBridges(
 			if end.isDestination && route.SkipDestinationIFTBridge {
 				continue
 			}
+			key := bridgeEnd{chain: end.chain, client: end.client}
+			if registered[key] {
+				continue
+			}
+			registered[key] = true
 			chain, err := env.Chain(end.chain)
 			require.NoError(t, err, "e2etest: resolve Chain %q", end.chain)
 			evmAccess, err := chain.EVM()
