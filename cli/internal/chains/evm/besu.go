@@ -10,8 +10,8 @@ import (
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/pkg/errors"
 
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/besulightclient"
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/besumsgs"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/besulightclient"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/besumsgs"
 	"github.com/lfdt-ibc/ibc/cli/besu"
 	v2 "github.com/lfdt-ibc/ibc/cli/internal/types/v2"
 )

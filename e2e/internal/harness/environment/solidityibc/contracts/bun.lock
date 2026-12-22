@@ -5,14 +5,14 @@
     "": {
       "name": "@ibc-cli/solidity-ibc-contract-artifacts",
       "dependencies": {
-        "@cosmos/solidity-ibc-eureka": "github:cosmos/ibc-contracts#35388c8547b39d452bcd0a8d0f482daeed22656d",
+        "@cosmos/solidity-ibc-eureka": "github:lfdt-ibc/ibc-contracts#4aef90e2992d11d90caf21826b78d6ebb0b21433",
         "@openzeppelin/contracts": "5.7.0",
         "@openzeppelin/contracts-upgradeable": "5.7.0",
       },
     },
   },
   "packages": {
-    "@cosmos/solidity-ibc-eureka": ["ibc-contracts@github:cosmos/ibc-contracts#35388c8", {}, "lfdt-ibc-ibc-contracts-35388c8", "sha512-JFsXOijjuXhgFlihTr32Ua3nuZfCGgyJ2U6AY9Lao2L7wyrKUe63y/CmSVhes8Car4jRehmLzFCO2AbEkuU3/w=="],
+    "@cosmos/solidity-ibc-eureka": ["ibc-contracts@github:lfdt-ibc/ibc-contracts#4aef90e", {}, "lfdt-ibc-ibc-contracts-4aef90e", "sha512-dlK1fQqSyl3OXaVRmoVirpf4ZAepCiGY8YzYXSHR6b7Ict5zBYdkd3uu+VyKXOLoL8gv68W1ELL4rrjpIwqsXw=="],
 
     "@openzeppelin/contracts": ["@openzeppelin/contracts@5.7.0", "", {}, "sha512-IL2AZpI+7THMzt1u6Cxmc1zLwVnudtUGvrqXQ/HnbLKfQ/8dIWMMQPDwPIjRQzNrlAo4cxZaCGRB/XvwPo9ILA=="],
 

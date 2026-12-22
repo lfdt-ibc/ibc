@@ -22,7 +22,7 @@ import (
 	"golang.org/x/mod/modfile"
 	"golang.org/x/mod/module"
 
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/ics26router"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/ics26router"
 	"github.com/lfdt-ibc/ibc/e2e/internal/harness/chain/evm"
 	"github.com/lfdt-ibc/ibc/e2e/internal/harness/clientkind"
 	"github.com/lfdt-ibc/ibc/gen/go/solidity-abi/accessmanager"

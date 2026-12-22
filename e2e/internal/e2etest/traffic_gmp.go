@@ -12,7 +12,7 @@ import (
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/core/types"
 
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/ics27gmp"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/ics27gmp"
 	"github.com/lfdt-ibc/ibc/gen/go/solidity-abi/counter"
 )
 

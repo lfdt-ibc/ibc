@@ -15,8 +15,8 @@ import (
 	"connectrpc.com/connect"
 	"github.com/stretchr/testify/require"
 
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/ics26router"
 	channeltypesv2 "github.com/cosmos/ibc-go/v11/modules/core/04-channel/v2/types"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/ics26router"
 	attestorv2 "github.com/lfdt-ibc/ibc/cli/api/v2/attestor"
 	attestoribc "github.com/lfdt-ibc/ibc/cli/attestor/evm/ibc"
 	"github.com/lfdt-ibc/ibc/e2e/internal/e2etest"

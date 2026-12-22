@@ -11,9 +11,9 @@ import (
 	"github.com/ethereum/go-ethereum/core/types"
 	"github.com/ethereum/go-ethereum/crypto"
 
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/besulightclient"
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/besumsgs"
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/ics26router"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/besulightclient"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/besumsgs"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/ics26router"
 )
 
 // DefaultTrustLevel is the fraction of the validators trusted at the trusted height

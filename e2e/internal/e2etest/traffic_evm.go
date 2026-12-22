@@ -13,7 +13,7 @@ import (
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/core/types"
 
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/ics26router"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/ics26router"
 	"github.com/lfdt-ibc/ibc/e2e/internal/harness/chain/evm"
 	"github.com/lfdt-ibc/ibc/e2e/internal/harness/environment"
 	"github.com/lfdt-ibc/ibc/gen/go/solidity-abi/testerc20"

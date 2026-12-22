@@ -13,8 +13,8 @@ import (
 	"github.com/ethereum/go-ethereum/rpc"
 	"github.com/pkg/errors"
 
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/ibcmulticall"
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/ics26router"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/ibcmulticall"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/ics26router"
 	chainsevm "github.com/lfdt-ibc/ibc/cli/internal/chains/evm"
 	v2 "github.com/lfdt-ibc/ibc/cli/internal/types/v2"
 )

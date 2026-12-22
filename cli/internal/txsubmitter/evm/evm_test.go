@@ -16,7 +16,7 @@ import (
 	"github.com/pkg/errors"
 	"github.com/stretchr/testify/require"
 
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/besulightclient"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/besulightclient"
 	"github.com/lfdt-ibc/ibc/cli/internal/service/signer"
 	v2 "github.com/lfdt-ibc/ibc/cli/internal/types/v2"
 )

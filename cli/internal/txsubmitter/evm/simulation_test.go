@@ -8,8 +8,8 @@ import (
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/stretchr/testify/require"
 
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/ibcmulticall"
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/ics26router"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/ibcmulticall"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/ics26router"
 	v2 "github.com/lfdt-ibc/ibc/cli/internal/types/v2"
 )
 

@@ -17,7 +17,7 @@ import (
 	"github.com/pkg/errors"
 	"github.com/spf13/cobra"
 
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/ift"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/ift"
 	"github.com/lfdt-ibc/ibc/cli/internal/config"
 	"github.com/lfdt-ibc/ibc/cli/internal/service/signer"
 )

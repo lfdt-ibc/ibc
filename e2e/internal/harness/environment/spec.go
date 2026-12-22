@@ -10,7 +10,7 @@ import (
 
 	"github.com/ethereum/go-ethereum/common"
 
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/besumsgs"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/besumsgs"
 	"github.com/lfdt-ibc/ibc/cli/besu"
 	"github.com/lfdt-ibc/ibc/e2e/internal/harness/clientkind"
 	"github.com/lfdt-ibc/ibc/e2e/internal/harness/environment/solidityibc"

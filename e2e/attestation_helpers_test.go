@@ -11,7 +11,7 @@ import (
 	"github.com/ethereum/go-ethereum/crypto"
 	"github.com/stretchr/testify/require"
 
-	"github.com/cosmos/ibc-contracts/packages/go-abigen/attestation"
+	"github.com/lfdt-ibc/ibc-contracts/packages/go-abigen/attestation"
 	attestorevm "github.com/lfdt-ibc/ibc/cli/attestor/evm"
 	"github.com/lfdt-ibc/ibc/e2e/internal/harness/environment"
 )

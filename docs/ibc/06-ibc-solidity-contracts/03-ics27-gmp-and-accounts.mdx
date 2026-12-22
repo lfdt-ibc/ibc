@@ -199,6 +199,7 @@ Only ICS27GMP can drive an account from outside, and it has one function for the
 | `execute(target, data, value)` | The account itself | Call with native value |
 | `executeBatch(Call[])` | The account itself | Several calls in sequence |
 | `sendValue(recipient, amount)` | The account itself | Native value transfer |
+| `receive()` | Anyone | Accepts native value with empty call data, such as funding, unwrapped WETH, or refunds from the calls the account makes |
 | `initialize(ics27)` | Runs once, during the proxy's construction | Binds the account to ICS27GMP |
 | `ics27()` | Anyone | The ICS27GMP address |
 
