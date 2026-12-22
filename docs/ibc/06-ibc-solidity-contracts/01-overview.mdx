@@ -56,7 +56,7 @@ Documented in [core](/ibc/06-ibc-solidity-contracts/02-ics26-router).
 | Contract | Kind | What it does | Source |
 |---|---|---|---|
 | ICS26Router | Deployed contract | Packet router: holds the application and client registries, drives send, receive, acknowledge, and timeout | [ICS26Router.sol](https://github.com/lfdt-ibc/ibc-contracts/blob/main/ibc-solidity/contracts/ICS26Router.sol) |
-| IBCMulticall | Deployed contract | Batches a relayer's calls to the router, so a failed packet delivery does not revert the rest of the batch | [IBCMulticall.sol](https://github.com/lfdt-ibc/ibc-contracts/blob/main/ibc-solidity/contracts/utils/IBCMulticall.sol) |
+| IBCMulticall | Deployed contract | Batches a relayer's calls to the router, so a packet delivery that fails with a revert reason does not revert the rest of the batch | [IBCMulticall.sol](https://github.com/lfdt-ibc/ibc-contracts/blob/main/ibc-solidity/contracts/utils/IBCMulticall.sol) |
 | ICS02ClientUpgradeable | Abstract base, compiled into ICS26Router | The light client registry: client identifiers, their client contracts, and their counterparty information | [ICS02ClientUpgradeable.sol](https://github.com/lfdt-ibc/ibc-contracts/blob/main/ibc-solidity/contracts/utils/ICS02ClientUpgradeable.sol) |
 | IBCStoreUpgradeable | Abstract base, compiled into ICS26Router | The provable store of packet commitments, receipts, and acknowledgements | [IBCStoreUpgradeable.sol](https://github.com/lfdt-ibc/ibc-contracts/blob/main/ibc-solidity/contracts/utils/IBCStoreUpgradeable.sol) |
 | ICS24Host | Library | Commitment path and commitment-hash generators, plus the universal error acknowledgement | [ICS24Host.sol](https://github.com/lfdt-ibc/ibc-contracts/blob/main/ibc-solidity/contracts/utils/ICS24Host.sol) |

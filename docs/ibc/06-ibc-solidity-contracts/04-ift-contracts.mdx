@@ -99,10 +99,10 @@ Each contract registers its own counterparties, one at a time, and a pair can tr
 
 | Function | Description |
 |---|---|
-| `registerIFTBridge(string clientId, string counterpartyIFTAddress, address iftSendCallConstructor)` | Authority-only. Records the counterparty for a client ID |
+| `registerIFTBridge(string clientId, string counterpartyIFTAddress, address iftSendCallConstructor)` | Authority-only. Records the counterparty for a client ID that has no bridge yet |
 | `removeIFTBridge(string clientId)` | Authority-only. Deletes the record for a client ID, or reverts `IFTBridgeNotFound` if none exists |
 
-Registration validates its arguments before it stores anything. The client ID and the counterparty address must be non-empty, and the send-call constructor must be a live contract that advertises `IIFTSendCallConstructor` through ERC-165.
+Registration validates its arguments before it stores anything. The client ID and the counterparty address must be non-empty, and the send-call constructor must be a live contract that advertises `IIFTSendCallConstructor` through ERC-165. The client must already exist on the router, and the authority must confirm it is the intended light client.
 
 ```solidity
 struct IFTBridge {
@@ -118,7 +118,7 @@ The three fields are the local IBC client ID, the counterparty implementation's 
 For an EVM counterparty, register the address as `0x`-prefixed EIP-55 checksummed hex. Registration accepts any non-empty string and does not validate its casing. On inbound mint, IFT compares the stored string byte for byte with the checksummed sender produced by GMP, so differently cased text fails `IFTUnauthorizedMint`. Packet receiver parsing is separate and accepts any parseable EVM address string.
 </Warning>
 
-Registering the same client ID again overwrites the previous entry. Removing a bridge blocks new sends and inbound EVM mints for that client. Outbound transfers already recorded as pending can still settle or refund because callbacks use the pending-transfer mapping rather than the bridge record.
+Registering a client ID that already has a bridge reverts with `IFTBridgeAlreadyRegistered`, so remove the bridge first. Removing a bridge blocks new sends and inbound EVM mints for that client. Outbound transfers already recorded as pending can still settle or refund because callbacks use the pending-transfer mapping rather than the bridge record.
 
 ## Rate limits
 
@@ -133,6 +133,12 @@ Both directions share the capacity and window but track usage separately, across
 
 Flow in one direction never restores allowance in the other, and the authority's local `mint` is not limited. Changing the limit keeps the refill accrued under the old settings and applies the new rate from then on. [The IFT rate limiting ADR](https://github.com/lfdt-ibc/ibc-contracts/blob/main/docs/adr/solidity/ift-ratelimit.md) explains these choices.
 
+Three consequences matter to operators:
+
+- **Any holder can keep both directions exhausted** by cycling transfers that are refunded, since each one consumes allowance both ways. Monitor `getIFTRateLimitAvailable()`.
+- **A refund larger than the capacity is never paid** until the authority raises the capacity. Check for pending transfers above a new capacity before lowering it.
+- **An IFT upgraded to a rate limited version rejects every transfer until its limit is set.** Pass `setIFTRateLimit` as the data of `upgradeToAndCall`, or, through `AccessManager.execute`, batch both as two `execute` calls in `AccessManager.multicall`.
+
 ## Sending a transfer
 
 A transfer starts on the source IFT contract, when a holder calls `iftTransfer`. The contract burns the amount first, then dispatches an encoded mint call over GMP and stores the record (later this record can be used to refund a failure or timeout). An IFT has no packet type of its own: the transfer travels as an ordinary GMP call, and [ICS27GMP](/ibc/06-ibc-solidity-contracts/03-ics27-gmp-and-accounts) owns the wire format.
@@ -143,6 +149,10 @@ The send is one atomic EVM transaction. If bridge lookup, payload construction, 
 |---|---|
 | `iftTransfer(string clientId, string receiver, uint256 amount, uint64 timeoutTimestamp)` | Burns and sends with a caller-supplied timeout, which must be in the future |
 | `iftTransfer(string clientId, string receiver, uint256 amount)` | Burns and sends with the default timeout of now plus 15 minutes |
+
+Set the timeout longer than the counterparty light client takes to finalize this chain's blocks, or the transfer can expire before delivery.
+
+Amounts cross unscaled, in base units, so paired tokens must use the same number of decimals on every chain.
 
 Any holder may call either overload, since neither carries an authority check. The call consumes outbound rate limit and burns before it dispatches, stores the pending transfer under the sequence `sendCall` returns, and ends by emitting `IFTTransferInitiated`.
 
@@ -206,7 +216,7 @@ Beyond its ERC20 balances and its access-control state, an IFT contract also sto
 | What is stored | When written | When deleted |
 |---|---|---|
 | The GMP contract | At initialization | No setter exists in the current implementation |
-| A bridge, per client ID | On registration | On removal, or overwritten by a later registration for the same client ID |
+| A bridge, per client ID | On registration, only for a client ID with no bridge | On removal |
 | A pending transfer, per client ID and sequence | On send, under the sequence `sendCall` returns | On a successful acknowledgement, or on a refund |
 
 A pending transfer is a `PendingTransfer{sender, amount}` record. It holds only the sender and the amount, because the client ID and the sequence are its mapping keys. Each has its own getter: `getIFTBridge(clientId)` for a bridge, `getPendingTransfer(clientId, sequence)` for a pending transfer, and `ics27()` for the GMP address.
@@ -236,8 +246,10 @@ The reverts fall into argument validation, a missing bridge or pending record, a
 | `IFTZeroAddressConstructor` | A registration passes the zero address as the send-call constructor |
 | `IFTInvalidConstructorInterface(callConstructor)` | The send-call constructor does not advertise `IIFTSendCallConstructor` |
 | `IFTEmptyReceiver` | A send passes an empty receiver |
-| `IFTZeroAmount` | A send passes a zero amount |
+| `IFTZeroAmount` | A send or an `iftMint` passes a zero amount |
 | `IFTTimeoutInPast(timeout, currentTime)` | A send passes a timeout that is not in the future |
+| `IFTBridgeAlreadyRegistered(clientId)` | A registration names a client ID that already has a bridge |
+| `IBCClientNotFound(clientId)` | A registration names a client ID that does not exist on the router |
 | `IFTBridgeNotFound(clientId)` | No bridge is registered for the client ID involved |
 | `IFTUnauthorizedMint(expected, actual)` | The calling account's sender string does not match the registered counterparty address |
 | `IFTUnexpectedSalt(salt)` | The calling account's identifier carries a non-empty salt |
