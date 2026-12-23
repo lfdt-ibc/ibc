@@ -426,9 +426,22 @@ func IFTBridgeSteps(t Target, dir, chainID, iftAddr, ctorOverride string, spec B
 						spec.CounterpartyIFT,
 					)
 				}
-				// only an explicit override changes an existing bridge's constructor
+				// Re-registering cannot change an existing bridge's constructor:
+				// registerIFTBridge reverts with IFTBridgeAlreadyRegistered once
+				// the client ID already has a bridge. Fail here and name both
+				// addresses, instead of running the step again and failing on
+				// the contract's revert.
 				if ctorOverride != "" && !strings.EqualFold(onchainCtor, ctorOverride) {
-					return false, nil
+					return false, fmt.Errorf(
+						"bridge for client %s on token %s (chain %s) already uses send call constructor %s and cannot be "+
+							"re-registered with %s, because registering an existing bridge reverts with "+
+							"IFTBridgeAlreadyRegistered; the bridge has to be removed and registered again",
+						spec.ClientID,
+						iftAddr,
+						chainID,
+						onchainCtor,
+						ctorOverride,
+					)
 				}
 				return true, nil
 			},

@@ -593,22 +593,29 @@ func TestIFTBridgeStepsConstructorChange(t *testing.T) {
 		IFTBridgeSteps(target, dir, "1", "0xift-FOO", "0xctorA", spec))
 	require.NoError(t, err)
 
-	// different constructor re-registers
-	res, err := RunSteps(context.Background(), slog.Default(), false,
+	// A different constructor cannot be applied by re-registering: the contract
+	// reverts with IFTBridgeAlreadyRegistered, so the step fails before it runs.
+	_, err = RunSteps(context.Background(), slog.Default(), false,
 		IFTBridgeSteps(target, dir, "1", "0xift-FOO", "0xctorB", spec))
-	require.NoError(t, err)
-	require.Equal(t, "executed", res[1].Action)
+	require.ErrorContains(t, err, "IFTBridgeAlreadyRegistered")
+	require.ErrorContains(t, err, "0xctorA")
+	require.ErrorContains(t, err, "0xctorB")
+
+	// The on-chain bridge and the manifest still hold the original constructor.
+	b, ok := target.bridges["0xift-FOO|cli-2"]
+	require.True(t, ok)
+	require.Equal(t, "0xctorA", b.ctor)
 
 	m, err := manifest.Load(dir, "1")
 	require.NoError(t, err)
 	tok, _ := m.TokenByAddress("0xift-FOO")
-	b, ok := tok.Bridge("cli-2")
+	mb, ok := tok.Bridge("cli-2")
 	require.True(t, ok)
-	require.Equal(t, "0xctorB", b.SendCallConstructor)
+	require.Equal(t, "0xctorA", mb.SendCallConstructor)
 
 	// rerun with the same constructor skips
-	res, err = RunSteps(context.Background(), slog.Default(), false,
-		IFTBridgeSteps(target, dir, "1", "0xift-FOO", "0xctorB", spec))
+	res, err := RunSteps(context.Background(), slog.Default(), false,
+		IFTBridgeSteps(target, dir, "1", "0xift-FOO", "0xctorA", spec))
 	require.NoError(t, err)
 	require.Equal(t, "skipped", res[1].Action)
 }
